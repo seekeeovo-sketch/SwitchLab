@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SwitchLab • The sleep switch</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0c11;color:#f5f5fb;font:16px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;--v:#b9a5ff;--o:#ffae64;--line:#30313c}main,header,footer{width:min(1150px,92%);margin:auto}header,nav,.row,footer,.legend{display:flex;align-items:center;justify-content:space-between;gap:14px}header{height:76px;border-bottom:1px solid var(--line)}nav{gap:24px}a,button{color:inherit;font:inherit;cursor:pointer}a{color:var(--v)}nav a{text-decoration:none;color:#cccdd7;font-size:14px}button{border:1px solid #41414c;padding:10px 16px;border-radius:9px;background:#1c1d27;font-weight:550;font-size:14px}button:hover,a:hover{filter:brightness(1.3)}strong.logo{font-size:21px;letter-spacing:-.8px;display:flex;gap:10px;align-items:center}h1,h2,p{margin:0}h1{font-size:clamp(42px,5.7vw,80px);letter-spacing:-.065em;line-height:1.1;font-weight:550;margin:36px 0 12px}em{font-family:Georgia,serif;font-weight:400;color:var(--v)}p,footer{color:#b6b7c6}main>p{font-size:18px;margin-bottom:30px}.lab,.paper{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#13141c;display:grid;grid-template-columns:1.85fr 1fr}section{min-width:0}.plot{position:relative;background:#0c0d15;display:flex;flex-direction:column}.plot .row{padding:18px 22px 0;z-index:1}.mono,small,output{font:13px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.025em}small{text-transform:uppercase;letter-spacing:.1em;color:#adadbf;font-size:12px}canvas{width:100%;display:block}#map{flex:1;height:450px;min-height:385px;cursor:crosshair}.legend{justify-content:center;font-size:13px;color:#c9c9d9;padding:10px 6px 20px;gap:21px}.legend span:before{content:'';display:inline-block;width:20px;border-top:2px solid;margin-right:7px;vertical-align:middle}.legend span.dash:before{border-top-style:dashed}.controls{padding:26px;border-left:1px solid var(--line)}h2{font-size:24px;letter-spacing:-.04em;font-weight:550}output{font-size:16px;color:var(--v)}label{display:block;margin-top:21px}input{width:100%;accent-color:var(--v);margin:12px 0 0;cursor:pointer}#play{background:var(--v);width:100%;color:#161224;font-size:16px;padding:13px;border:0;margin:22px 0 18px}.result{border-top:1px solid var(--line);padding-top:17px}.result p,.controls p{font-size:15px}.result h2{margin:3px 0 5px}#compare{width:100%;margin-top:16px}.plain{background:none;border:none;color:#bcbcce;padding:4px;font-weight:400}.paper{margin-top:22px;grid-template-columns:1fr 1fr}.paper section{padding:26px}.paper section+section{border-left:1px solid var(--line)}.paper p{font-size:15px;margin:8px 0 16px}.paper canvas{height:220px}.orange{color:var(--o)}.violet{color:var(--v)}details{padding:25px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-size:20px}article{max-width:770px}article p{margin:16px 0}pre{color:var(--v);white-space:pre-wrap;font-size:15px}footer{font-size:14px;padding:25px 0 48px;flex-wrap:wrap}
+@media(max-width:820px){.lab,.paper{grid-template-columns:1fr}.controls,.paper section+section{border:0;border-top:1px solid var(--line)}#map{min-height:320px;height:62vw;flex:auto}.controls,.paper section{padding:20px}nav{gap:12px}nav button{padding:8px}main>p{font-size:16px}.legend{gap:12px;font-size:12px}header{height:65px}strong.logo{font-size:17px}nav{gap:8px}nav a,nav button{font-size:12px}pre{overflow-wrap:anywhere}.plot .row{padding:14px 14px 0}h1{margin-top:24px}small{font-size:11px}.mono{font-size:12px}}
+</style>
+<header><strong class="logo"><svg width="34" height="32" viewBox="0 0 34 32" fill="none" stroke-width="3" stroke-linecap="round"><path stroke="#b9a5ff" d="M2 24H8C17 24 15 7 25 7H32"/><path stroke="#ffae64" d="M2 7H8Q12 7 13 10M21 21Q23 24 26 24H32"/></svg>SwitchLab</strong><nav><a href="#bench">Hardware</a><a href="#method" onclick="document.querySelector('details').open=true">Model</a><button id="share">Copy link</button></nav></header>
+<main>
+<h1>The sleep <em>switch</em></h1>
+<p>How long does a pulse need to last to flip a neural circuit from wake to sleep?</p>
+<div class="lab">
+<section class="plot"><div class="row"><small>State space</small><span class="mono" id="clock"></span></div>
+<canvas id="map" aria-label="Phase portrait of wake and sleep activity. The diagonal separates the two basins."></canvas>
+<div class="legend"><span>Pulse on</span><span class="dash">Pulse off</span><span style="color:#aaaac2">Natural flow</span></div></section>
+<section class="controls"><div class="row"><h2>Pulse experiment</h2><button class="plain" id="reset">Reset</button></div>
+<p style="margin-top:7px">Start awake. Briefly excite the sleep population, then let go.</p>
+<label><span class="row">Pulse strength <output id="amp"></output></span><input id="a" type="range" min=".2" max="1" value=".6" step=".01"></label>
+<label><span class="row">Duration <output id="dur"></output></span><input id="d" type="range" min="0" max="4" value="1.43" step=".01"></label>
+<button id="play">Replay pulse</button>
+<div class="result" aria-live="polite"><small>After release</small><h2 id="outcome"></h2><p id="reason"></p></div>
+<button id="compare">Compare both sides of the threshold</button></section></div>
+<div class="paper"><section><h2>Inside the circuit</h2><p><b class="orange">Wake</b> and <b class="violet">sleep</b> inhibit each other. Shading marks the pulse. Watch which population leads at release.</p><canvas id="trace" aria-label="Activity of both populations over time"></canvas><button id="csv">Download trial CSV</button></section>
+<section><h2>Where does it flip?</h2><p>Each dot tests one strength. The curve shows the shortest successful duration on a 0.01 τ grid. Select a point to try it.</p><canvas id="sweep" style="cursor:pointer" aria-label="Minimum duration versus pulse strength"></canvas><button id="save">Download sweep CSV</button></section></div>
+<div class="paper" id="bench"><section><small>Physical interface</small><h2>Can you feel the threshold?</h2>
+<p>Hold the button or press P. Release as close as possible to the shortest successful pulse. One second on the bench represents one τ. Each trial starts awake and stops input at four seconds.</p>
+<button id="hold" style="touch-action:none;user-select:none;background:#ffae64;color:#17101c">Hold to pulse</button> <button id="record" disabled>Export log</button><p id="report" aria-live="polite">No trials yet.</p></section>
+<section><small>USB · ESP32</small><h2>Run it on a board</h2><p>Turn a dial for strength. Press a physical button for duration. Two LEDs show which population leads. The browser checks the board's release state against its own solver.</p>
+<button id="connect">Connect ESP32</button> <a href="data:text/plain;base64,Ly8gU3dpdGNoTGFiLCBFU1AzMiBEZXZLaXRDIFY0LiAxMCBtcyBwZXIgbW9kZWwgc3RlcC4gTm8gYWN0dWF0aW9uIGJleW9uZCB0d28gTEVEcy4KI2luY2x1ZGUgPG1hdGguaD4Kc3RydWN0IFN0YXRlIHsgZG91YmxlIHcsczsgfTsKY29uc3QgU3RhdGUgYXdha2U9ezAuOTc4NzUyMDEyMDU3MjMzNiwwLjAyMTI0Nzk4Nzk0Mjc2NjM4fTsKZG91YmxlIHNpZ21vaWQoZG91YmxlIHgpe3JldHVybiAxLygxK2V4cCgtOCp4KSk7fQpTdGF0ZSBkcmlmdChTdGF0ZSBwLGRvdWJsZSBhKXtyZXR1cm4ge3NpZ21vaWQoLjUtcC5zKS1wLncsc2lnbW9pZCguNS1wLncrYSktcC5zfTt9ClN0YXRlIHNoaWZ0KFN0YXRlIHAsU3RhdGUgayxkb3VibGUgaCl7cmV0dXJuIHtwLncraCprLncscC5zK2gqay5zfTt9ClN0YXRlIHN0ZXBSSyhTdGF0ZSBwLGRvdWJsZSBhKXsKIFN0YXRlIGs9ZHJpZnQocCxhKSxsPWRyaWZ0KHNoaWZ0KHAsaywuMDA1KSxhKSxtPWRyaWZ0KHNoaWZ0KHAsbCwuMDA1KSxhKSxuPWRyaWZ0KHNoaWZ0KHAsbSwuMDEpLGEpOwogcmV0dXJuIHtwLncrLjAxKihrLncrMipsLncrMiptLncrbi53KS82LHAucysuMDEqKGsucysyKmwucysyKm0ucytuLnMpLzZ9Owp9CiNpZm5kZWYgSE9TVF9URVNUClN0YXRlIHA9YXdha2U7CnVuc2lnbmVkIGxvbmcgdGljaz0wLGNoYW5nZWQ9MDsKYm9vbCByYXc9ZmFsc2UsaGVsZD1mYWxzZSxydW5uaW5nPWZhbHNlOwppbnQgc3RyZW5ndGg9NjAsdGlja3M9MDsKdm9pZCBzZXR1cCgpewogU2VyaWFsLmJlZ2luKDExNTIwMCk7cGluTW9kZSgyNSxPVVRQVVQpO3Bpbk1vZGUoMjYsT1VUUFVUKTtwaW5Nb2RlKDI3LElOUFVUX1BVTExVUCk7CiBhbmFsb2dSZWFkUmVzb2x1dGlvbigxMik7dGljaz1taWxsaXMoKTsKfQp2b2lkIGxvb3AoKXsKIHVuc2lnbmVkIGxvbmcgbm93PW1pbGxpcygpOwogYm9vbCBkb3duPWRpZ2l0YWxSZWFkKDI3KT09TE9XOwogaWYoZG93biE9cmF3KXtyYXc9ZG93bjtjaGFuZ2VkPW5vdzt9CiB3aGlsZShub3ctdGljaz49MTApewogIHRpY2srPTEwOwogIGlmKHJhdyE9aGVsZCAmJiBub3ctY2hhbmdlZD49MjUpewogICBoZWxkPXJhdzsKICAgaWYoaGVsZCl7CiAgICBsb25nIHRvdGFsPTA7Zm9yKGludCBpPTA7aTwxNjtpKyspdG90YWwrPWFuYWxvZ1JlYWQoMzQpOwogICAgc3RyZW5ndGg9MjAraW50KHJvdW5kKDgwLjAqdG90YWwvKDQwOTUqMTYpKSk7CiAgICBydW5uaW5nPXRydWU7cD1hd2FrZTt0aWNrcz0wOwogICB9CiAgfQogIGlmKHJ1bm5pbmcgJiYgKCFoZWxkIHx8IHRpY2tzPj00MDApKXsKICAgU2VyaWFsLnByaW50ZigiU0wxLCVkLCVkLCUuMTBmLCUuMTBmXG4iLHN0cmVuZ3RoLHRpY2tzLHAudyxwLnMpOwogICBydW5uaW5nPWZhbHNlOwogIH0KICBwPXN0ZXBSSyhwLHJ1bm5pbmc/c3RyZW5ndGgqLjAxOjApOwogIGlmKHJ1bm5pbmcpdGlja3MrKzsKICBkaWdpdGFsV3JpdGUoMjUscC53Pj1wLnMpO2RpZ2l0YWxXcml0ZSgyNixwLnM+cC53KTsKIH0KfQojZW5kaWYK" download="SwitchLab.ino">Firmware</a>
+<p id="status">Optional · Desktop Chrome or Edge</p></section></div>
+<details id="hardware"><summary>Build guide &amp; validation</summary><article>
+<h2>From a button to a memory</h2><p>Use an <a href="https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html">ESP32-DevKitC V4</a> with ESP32-WROOM-32E, a breadboard, jumper wires, a 10 kΩ linear potentiometer, one normally open pushbutton, two LEDs, two 330 Ω resistors and a USB data cable. Disconnect power while wiring. Use USB as the only power supply.</p>
+<pre>GPIO 25   330 Ω in series with amber LED to GND
+GPIO 26   330 Ω in series with violet LED to GND
+GPIO 27   Pushbutton to GND (internal pull-up)
+GPIO 34   Potentiometer wiper
+3V3, GND  Potentiometer outer pins</pre>
+<p>Connect each LED's anode to its resistor and cathode to ground. Save the firmware as SwitchLab/SwitchLab.ino. In Arduino IDE install esp32 by Espressif Systems, choose ESP32 Dev Module and the board's port, then upload. Close Serial Monitor before connecting here. The board works independently of the page.</p>
+<p>Start at mid-dial. A short tap should leave amber on. Hold for three seconds to try for violet. Check the reported strength, since the dial is uncalibrated. Press again to restart. The board averages 16 ADC samples on press, debounces for 25 ms, and integrates at 10 ms per step. USB sends a release record at 115200 baud in the format SL1,strength×100,steps,W,S. No commands are sent to the board.</p>
+<h2>32,481 software comparisons</h2><p>The firmware's C++ solver was compiled on a computer and compared with JavaScript at 81 strengths and 401 release times per strength. All classifications agreed. The largest absolute activity difference was below 2 × 10⁻¹⁵. Reducing the browser step tenfold shifted finite thresholds by at most 0.009 τ.</p>
+<p>The two implementations share equations, so agreement checks implementation consistency only. The board build, USB timing, LEDs and analog input still need physical testing. To test the device, log ten presses near the threshold, compare LED outcomes with the recorded W and S, and flag any state disagreement or absolute error above 0.00001.</p></article></details>
+<details id="method"><summary>Model, numerical checks &amp; limitations</summary><article>
+<p>What can a pair of competing populations remember? A pulse can leave the circuit in a different state even after all inputs return to baseline. Mutual inhibition makes this possible. The idea comes from the sleep–wake flip-flop described in <a href="https://pubmed.ncbi.nlm.nih.gov/23385692/">Saper (2013)</a>. The equations and parameters here are an illustrative construction.</p>
+<pre>F(x) = 1 / (1 + exp(−8x))
+dW/dt = F(0.5 − S) − W
+dS/dt = F(0.5 − W + I) − S</pre>
+<p>W and S are normalized activity levels. Time is in units of the common relaxation time τ. I equals the chosen strength during the pulse and zero otherwise. The map uses W horizontally and S vertically. Streamlines always show the zero-input field. The white ring marks release. In comparison mode, the map overlays two trials and the time plot shows the longer one.</p>
+<p>At zero input the equations are symmetric. On W = S the two derivatives match, so trajectories cannot cross this diagonal after release. The midpoint has eigenvalues +1 and −3. The two stable equilibria are near (0.979, 0.021) and (0.021, 0.979). Thus S &gt; W at release predicts sleep even if the trajectory stays close to the saddle for a long time. Exact equality would approach the saddle.</p>
+<p>Classical fourth-order Runge–Kutta starts from a numerically relaxed wake state and samples every 0.01 τ through 10 τ after release. The sweep checks 81 strengths from 0.20 to 1.00 for the first S &gt; W within 4 τ. Blank values mean no crossing in that window.</p><p id="check"></p>
+<p>This educational simulation omits circadian drive, sleep pressure, noise and sleep stages. It cannot estimate a person's sleep or specify a real intervention. A next test would add noise and measure switching probability near the boundary.</p>
+<p>Built with AI assistance. All calculations run in your browser. <a href="data:text/plain;base64,Ly8gTm9ybWFsaXplZCB0aW1lLCBmaXJpbmcgcmF0ZXMgYW5kIGlucHV0cy4gSW5kZXBlbmRlbnQgb2YgdGhlIFVJLgpjb25zdCBGPXg9PjEvKDErTWF0aC5leHAoLTgqeCkpCmZ1bmN0aW9uIGRyaWZ0KFt3LHNdLGE9MCl7cmV0dXJuIFtGKC41LXMpLXcsRiguNS13K2EpLXNdfQpmdW5jdGlvbiBhZHZhbmNlKHAsYSxoKXsKIGNvbnN0IHNoaWZ0PSh2LHQpPT5bcFswXSt0KnZbMF0scFsxXSt0KnZbMV1dCiBjb25zdCBrPWRyaWZ0KHAsYSksbD1kcmlmdChzaGlmdChrLGgvMiksYSksbT1kcmlmdChzaGlmdChsLGgvMiksYSksbj1kcmlmdChzaGlmdChtLGgpLGEpCiByZXR1cm4gcC5tYXAoKHYsaSk9PnYraCooa1tpXSsyKmxbaV0rMiptW2ldK25baV0pLzYpCn0KbGV0IHN0YXJ0PVsxLDBdCmZvcihsZXQgaT0wO2k8NTAwO2krKylzdGFydD1hZHZhbmNlKHN0YXJ0LDAsLjA1KQpmdW5jdGlvbiB0aHJlc2hvbGQoYSxoPS4wMSl7CiBsZXQgcD1zdGFydAogZm9yKGxldCBpPTE7aTw9TWF0aC5yb3VuZCg0L2gpO2krKyl7CiBwPWFkdmFuY2UocCxhLGgpCiBpZihwWzFdPnBbMF0pcmV0dXJuIGkqaAogfQogcmV0dXJuIEluZmluaXR5Cn0KZnVuY3Rpb24gcnVuKGEsZCxoPS4wMSl7CiBsZXQgcGF0aD1bc3RhcnRdLGVuZD1NYXRoLnJvdW5kKGQvaCkKIGZvcihsZXQgaT0wO2k8ZW5kK01hdGgucm91bmQoMTAvaCk7aSsrKXBhdGgucHVzaChhZHZhbmNlKHBhdGhbaV0saTxlbmQ/YTowLGgpKQogcmV0dXJuIHtwYXRoLGVuZCxmbGlwczpwYXRoW2VuZF1bMV0+cGF0aFtlbmRdWzBdfQp9Cg==" download="model.js">Download the solver</a>.</p></article></details>
+</main><footer>SwitchLab · Computational neuroscience prototype <span>Normalized model time · No personal data required</span></footer>
+<script>
+// Normalized time, firing rates and inputs. Independent of the UI.
+const F=x=>1/(1+Math.exp(-8*x))
+function drift([w,s],a=0){return [F(.5-s)-w,F(.5-w+a)-s]}
+function advance(p,a,h){
+ const shift=(v,t)=>[p[0]+t*v[0],p[1]+t*v[1]]
+ const k=drift(p,a),l=drift(shift(k,h/2),a),m=drift(shift(l,h/2),a),n=drift(shift(m,h),a)
+ return p.map((v,i)=>v+h*(k[i]+2*l[i]+2*m[i]+n[i])/6)
+}
+let start=[1,0]
+for(let i=0;i<500;i++)start=advance(start,0,.05)
+function threshold(a,h=.01){
+ let p=start
+ for(let i=1;i<=Math.round(4/h);i++){
+ p=advance(p,a,h)
+ if(p[1]>p[0])return i*h
+ }
+ return Infinity
+}
+function run(a,d,h=.01){
+ let path=[start],end=Math.round(d/h)
+ for(let i=0;i<end+Math.round(10/h);i++)path.push(advance(path[i],i<end?a:0,h))
+ return {path,end,flips:path[end][1]>path[end][0]}
+}
+
+</script><script>
+const $=id=>document.getElementById(id),V='#b9a5ff',O='#ffae64',white='#fafaff',fmt=x=>x.toFixed(2)
+const limits=Array.from({length:81},(_,i)=>threshold((i+20)/100))
+let A,D,T,trial,other,frame,field,idx
+function setup(c,w=c.clientWidth,h=c.clientHeight){
+ let r=Math.min(2,devicePixelRatio||1)
+ c.width=w*r;c.height=h*r
+ let g=c.getContext('2d');g.scale(r,r);g.lineJoin=g.lineCap='round';return [g,w,h]
+}
+function line(g,points,color,width=1,dash=[]){
+ g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);g.stroke();g.setLineDash([])
+}
+function dot(g,x,y,r,col){g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=col;g.fill()}
+function label(g,x,y,s,col='#b1b1c5',align='center',font='12px Menlo, monospace'){
+ g.fillStyle=col;g.font=font;g.textAlign=align;g.fillText(s,x,y)
+}
+function background(){
+ let c=$('map'),w=c.clientWidth,h=c.clientHeight
+ field=document.createElement('canvas');let [g]=setup(field,w,h)
+ let px=w<480?35:58,py=44
+ let xy=([x,y])=>[px+x*(w-2*px),h-py-y*(h-2*py)]
+ field.xy=xy
+ for(let [p,col] of [[start,O],[[start[1],start[0]],V]]){
+ let [x,y]=xy(p),grad=g.createRadialGradient(x,y,0,x,y,w*.68)
+ grad.addColorStop(0,col+'52');grad.addColorStop(.45,col+'17');grad.addColorStop(1,col+'00')
+ g.fillStyle=grad;g.fillRect(0,0,w,h)
+ }
+ for(let i=0;i<=10;i++){
+ let t=i/10
+ line(g,[xy([t,0]),xy([t,1])],'#ffffff0e')
+ line(g,[xy([0,t]),xy([1,t])],'#ffffff0e')
+ }
+ let seed=41,rand=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let i=0;i<w*2.6;i++){
+ let p=[rand()*1.24-.12,rand()*1.24-.12],col=p[0]>p[1]?O:V
+ let points=[xy(p)]
+ for(let k=0;k<26;k++){p=advance(p,0,.032);points.push(xy(p))}
+ line(g,points,col+(rand()>.8?'50':'25'),.8)
+ let j=Math.floor(rand()*19);line(g,points.slice(j,j+3),col+'99',1.1)
+ }
+ line(g,[xy([0,0]),xy([1,1])],'#bbbcd58a',1,[4,6])
+ for(let [p,col,name,sign] of [[start,O,'Wake',-1],[[start[1],start[0]],V,'Sleep',1]]){
+ let [x,y]=xy(p)
+ for(let r of [26,17,10])dot(g,x,y,r,col+'26')
+ dot(g,x,y,7,col);dot(g,x,y,3,white)
+ g.shadowColor='#000';g.shadowBlur=6;label(g,x+sign*22,y+6,name,col,sign>0?'left':'right','600 18px Arial');g.shadowBlur=0
+ }
+ dot(g,w/2,h/2,5,'#ddd');dot(g,w/2,h/2,3,'#161623')
+ label(g,w/2,h-6,'Wake activity  W')
+ g.save();g.translate(14,h/2);g.rotate(-Math.PI/2);label(g,0,0,'Sleep activity  S');g.restore()
+}
+function paint(i){
+ idx=i
+ let [g,w,h]=setup($('map')),xy=field.xy
+ g.drawImage(field,0,0,w,h)
+ function route(r,col){
+ let n=Math.min(i,r.path.length-1),q=r.path.slice(0,n+1).map(xy)
+ g.shadowBlur=6;g.shadowColor='#000'
+ line(g,q.slice(0,r.end+1),white,2.6)
+ if(n>=r.end){line(g,q.slice(r.end),col,2.7,[6,5]);dot(g,...q[r.end],5,white);dot(g,...q[r.end],3,'#151620')}
+ g.shadowBlur=0;dot(g,...q[n],5,white)
+ }
+ if(other)route(other,O)
+ route(trial,trial.flips?V:O)
+ $('clock').textContent=(i<trial.end?'Pulse on':'Pulse off')+' · '+fmt(i/100)+' τ'
+ graph(false)
+}
+function graph(s){
+ let [g,w,h]=setup($(s?'sweep':'trace')),x=t=>36+(w-52)*t,y=t=>h-36-(h-55)*t
+ if(!s){g.fillStyle=V+'22';g.fillRect(36,19,x(D/(10+D))-36,h-55)}
+ for(let i=0;i<=4;i++){
+ let t=i/4
+ line(g,[[36,y(t)],[w-16,y(t)]],'#ffffff1c')
+ label(g,28,y(t)+4,s?i:fmt(t),undefined,'right')
+ label(g,x(t),h-16,s?fmt(.2+t*.8):Number((t*(10+D)).toFixed(1)),undefined)
+ }
+ label(g,w/2,h-1,s?'Pulse strength':'Time (τ)')
+ label(g,36,12,s?'Duration (τ)':'Activity',undefined,'left')
+ if(s){
+ let pts=[]
+ limits.forEach((l,i)=>{if(isFinite(l)){let p=[x(i/80),y(l/4)];pts.push(p);dot(g,...p,2,V)}})
+ line(g,pts,V,1.5)
+ dot(g,x((A-.2)/.8),y(D/4),6,white);dot(g,x((A-.2)/.8),y(D/4),4,trial.flips?V:O)
+ }else{
+ for(let k=0;k<2;k++)line(g,trial.path.slice(0,idx+1).map((p,i)=>[x(i/(trial.path.length-1)),y(p[k])]),k?V:O,2.4)
+ }
+}
+function update(pair=false,animate=false){
+ cancelAnimationFrame(frame)
+ A=+$('a').value;T=limits[Math.round(A*100)-20]
+ if(pair&&!isFinite(T)){$('a').value=.6;A=.6;T=limits[40]}
+ if(pair)$('d').value=fmt(T)
+ D=+$('d').value
+ trial=run(A,D);other=pair?run(A,D-.01):null
+ $('amp').textContent=fmt(A);$('dur').textContent=fmt(D)+' τ'
+ $('outcome').textContent=pair?'Two different outcomes':trial.flips?'Switches to sleep':'Returns to wake'
+ $('outcome').style.color=pair?white:trial.flips?V:O
+ $('reason').textContent=pair?fmt(D-.01)+' τ returns to wake. '+fmt(D)+' τ reaches sleep. At release, the two points sit on opposite sides of the diagonal.':isFinite(T)?'At this strength, '+fmt(T)+' τ is the shortest tested pulse that switches the circuit.':'No switch within 4 τ. Try a stronger pulse.'
+ $('compare').textContent=pair?'Show single trial':isFinite(T)?'Compare '+fmt(T-.01)+' vs '+fmt(T)+' τ':'Try the 0.60 comparison'
+ let fine=threshold(A,.001)
+ $('check').textContent='Step-size check at strength '+fmt(A)+' — '+(isFinite(fine)?'the first crossing occurs at '+fine.toFixed(3)+' τ with a 0.001 τ step and '+fmt(T)+' τ with the displayed step.':'neither the 0.01 nor 0.001 τ step finds a crossing within the window.')
+ graph(true)
+ let n=trial.path.length-1
+ $('play').textContent=animate?'Skip to result':pair?'Replay both pulses':'Replay pulse'
+ if(!animate){paint(n);return}
+ let t=performance.now()
+ function tick(now){
+ let i=Math.min(n,Math.floor((now-t)/4))
+ paint(i)
+ if(i<n)frame=requestAnimationFrame(tick)
+ else $('play').textContent=pair?'Replay both pulses':'Replay pulse'
+ }
+ frame=requestAnimationFrame(tick)
+}
+for(let id of ['a','d'])$(id).oninput=()=>update()
+$('play').onclick=()=>update(!!other,idx===trial.path.length-1)
+$('compare').onclick=()=>update(!other,!other&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+$('reset').onclick=()=>{$('a').value=.6;$('d').value=1.43;update()}
+$('sweep').onclick=e=>{
+ let i=Math.min(80,Math.max(0,Math.round((e.offsetX-36)/($('sweep').clientWidth-52)*80)))
+ $('a').value=(20+i)/100;$('d').value=Math.min(4,limits[i]);update()
+}
+$('share').onclick=async()=>{
+ if(location.protocol==='file:'){ $('share').textContent='Offline copy';return }
+ let url=location.origin+location.pathname+'?a='+fmt(A)+'&d='+fmt(D)+(other?'&pair=1':'')
+ try{await navigator.clipboard.writeText(url);$('share').textContent='Copied';setTimeout(()=>$('share').textContent='Copy link',1600)}catch{prompt('Copy this experiment link',url)}
+}
+function download(name,rows){
+ let el=document.createElement('a')
+ el.href=URL.createObjectURL(new Blob([rows.join('\n')],{type:'text/csv'}));el.download=name+'.csv';el.click();setTimeout(()=>URL.revokeObjectURL(el.href),2000)
+}
+$('save').onclick=()=>download('switchlab-sweep',['strength,first_switch_tau',...limits.map((l,i)=>fmt((20+i)/100)+','+(isFinite(l)?fmt(l):''))])
+$('csv').onclick=()=>download('switchlab-trial',['strength,duration_tau,time_tau,wake,sleep,input',...[trial,...other?[other]:[]].flatMap(r=>r.path.map((p,i)=>[A,r.end/100,i/100,...p,i<r.end?A:0].join(',')))])
+let params=new URLSearchParams(location.search)
+for(let id of ['a','d'])if(params.has(id))$(id).value=params.get(id)
+background();update(params.get('pair')==='1')
+window.onresize=()=>{background();update(!!other)}
+
+</script><script>
+let begin=null,reader,port,rows=[]
+function press(){
+ if(begin!==null)return
+ begin=performance.now()
+ $('hold').textContent='Release to test'
+}
+function release(){
+ if(begin===null)return
+ $('d').value=Math.min(4,(performance.now()-begin)/1000).toFixed(2)
+ begin=null;$('hold').textContent='Hold to pulse'
+ update()
+ logTrial('Browser',trial.path[trial.end])
+}
+$('hold').onpointerdown=e=>{e.preventDefault();$('hold').setPointerCapture(e.pointerId);press()}
+$('hold').onpointerup=release
+$('hold').onpointercancel=window.onblur=()=>{begin=null;$('hold').textContent='Hold to pulse'}
+window.onkeydown=e=>{if(e.code==='KeyP'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.repeat)press()}
+window.onkeyup=e=>{if(e.code==='KeyP')release()}
+$('hold').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press()}}
+$('hold').onkeyup=e=>{if(e.key===' '||e.key==='Enter')release()}
+function logTrial(source,[w,s]){
+ let [x,y]=trial.path[trial.end],err=Math.max(Math.abs(w-x),Math.abs(s-y))
+ rows.push([source,A,D,w,s,x,y,err])
+ $('report').textContent=source+' · '+fmt(D)+' τ at '+fmt(A)+' · '+(s>w?'Sleep':'Wake')+(source==='ESP32'?' · max error '+err.toExponential(1):'')+' · '+rows.length+' trials'
+ $('record').disabled=false
+}
+function receive(msg){
+ let fields=msg.trim().split(',')
+ if(fields.length!==5||fields[0]!=='SL1'||fields.some(x=>!x.trim()))return
+ let [a,d,w,s]=fields.slice(1).map(Number)
+ if(!Number.isInteger(a)||!Number.isInteger(d)||a<20||a>100||d<0||d>400||!(w>=0&&s>=0&&w<=1&&s<=1))return
+ $('a').value=a/100;$('d').value=d/100;update();logTrial('ESP32',[w,s])
+}
+$('record').onclick=()=>download('bench',['source,strength,duration_tau,W,S,reference_W,reference_S,max_error',...rows.map(r=>r.join(','))])
+$('connect').onclick=async()=>{
+ if(reader){await reader.cancel();return}
+ if(!navigator.serial){$('status').textContent='Open in desktop Chrome or Edge with Web Serial enabled.';return}
+ $('connect').disabled=true
+ try{
+ port=await navigator.serial.requestPort()
+ await port.open({baudRate:115200})
+ reader=port.readable.getReader()
+ $('connect').disabled=false;$('connect').textContent='Disconnect'
+ $('status').textContent='Port open. Press and release the board button.'
+ let buf='',decoder=new TextDecoder()
+ while(true){
+ let {value,done}=await reader.read();if(done)break
+ let lines=(buf+decoder.decode(value,{stream:true})).split('\n')
+ buf=lines.pop().slice(-120);lines.forEach(receive)
+ }
+ $('status').textContent='Disconnected.'
+ }catch(e){$('status').textContent='No connection. Check the USB cable and close other serial monitors.'}
+ finally{
+ if(reader)reader.releaseLock();reader=null
+ if(port)await port.close().catch(()=>{});port=null
+ $('connect').textContent='Connect ESP32';$('connect').disabled=false
+ }
+}
+
+</script></html>
